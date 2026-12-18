@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>摇骰子大冒险</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>
+:root{
+  --pink:#ff8fb8; --pink-deep:#ff5d98; --pink-soft:#ffd6e7;
+  --lav-soft:#ece5ff; --plum:#6b4a6e; --cream:#fffaf2; --ink:#5a3560;
+  --font:"ZCOOL KuaiLe","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  --S:170px;
+}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+body{font-family:var(--font);color:var(--plum)}
+#stage{position:absolute;left:0;top:0;width:1000px;height:700px;transform-origin:0 0}
+#title{position:absolute;left:0;right:0;top:22px;text-align:center;opacity:0}
+.pill{display:inline-block;padding:4px 18px;border-radius:999px;background:#fff;color:var(--pink-deep);font-size:21px}
+.big .pill,#title .pill,#counter .pill{border:3px solid var(--pink);box-shadow:0 5px 0 var(--pink-soft)}
+#title .pill{font-size:28px;padding:6px 24px}
+#counter{position:absolute;left:0;right:0;top:18px;text-align:center;opacity:0}
+#counter .pill{font-size:32px;padding:6px 28px}
+#counter b{font-weight:normal;font-size:42px;color:var(--pink-deep);margin:0 4px}
+#dieWrap{position:absolute;left:415px;top:215px;width:var(--S);height:var(--S);perspective:900px}
+#shadow{position:absolute;left:390px;top:405px;width:220px;height:34px;border-radius:50%;background:radial-gradient(closest-side,rgba(120,60,110,.38),rgba(120,60,110,0))}
+#die{position:absolute;inset:0;transform-style:preserve-3d}
+.face{position:absolute;inset:0;border-radius:24%;background:radial-gradient(120% 120% at 30% 25%,#ffffff,#ffeef5 55%,#ffd3e5);
+  box-shadow:inset 0 0 0 4px rgba(255,143,184,.55),inset 0 -10px 18px rgba(255,120,170,.25);backface-visibility:hidden}
+.face i{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8a6a8d,#5b3b5e)}
+.face.f4 i{background:radial-gradient(circle at 35% 30%,#ff9cc0,#ff5d98)}
+.face svg{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px}
+#glow{position:absolute;left:375px;top:175px;width:250px;height:250px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,224,102,.65),rgba(255,224,102,0));opacity:0}
+#card{position:absolute;left:330px;top:140px;width:520px;height:420px;opacity:0;will-change:transform,opacity}
+#front{position:absolute;inset:0;border-radius:30px;background:linear-gradient(180deg,#fffdf8,var(--cream));border:6px solid var(--k);box-shadow:0 10px 24px rgba(120,60,110,.3);overflow:hidden}
+#front::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(201,182,255,.35) 1.6px,transparent 2.2px) 0 0/24px 24px}
+.banner{position:absolute;left:50%;top:22px;transform:translateX(-50%);white-space:nowrap;padding:6px 26px;border-radius:999px;background:var(--kd);color:#fff;font-size:30px;letter-spacing:1px;box-shadow:0 4px 0 var(--ks)}
+#who{position:absolute;left:0;right:0;top:90px;text-align:center}
+#who span{display:inline-block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 16px;border-radius:999px;background:var(--lav-soft);color:#7a5bc7;font-size:23px}
+#qwrap{position:absolute;left:36px;right:36px;top:138px;bottom:104px;display:flex;align-items:center;justify-content:center;text-align:center}
+#q{line-height:1.45;color:var(--ink);word-break:break-all;text-wrap:balance}
+#q span{display:inline-block;opacity:0;background:linear-gradient(transparent 58%,rgba(255,224,102,.85) 58%,rgba(255,224,102,.85) 92%,transparent 92%)}
+#tip{position:absolute;left:0;right:0;bottom:52px;text-align:center;font-size:22px;color:var(--kd)}
+.bar{position:absolute;left:44px;right:44px;bottom:26px;height:14px;border-radius:999px;background:var(--ks);overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:999px;background:var(--kd)}
+#hint,#queue{position:absolute;left:0;right:0;top:622px;text-align:center;opacity:0;transition:opacity .5s}
+#hint .pill,#queue .pill{font-size:27px;padding:8px 26px;border:3px solid var(--pink);box-shadow:0 5px 0 var(--pink-soft);color:var(--plum)}
+#queue .pill{font-size:23px;padding:5px 20px}
+#peek{position:absolute;left:836px;top:505px;width:150px;height:138px;opacity:0;z-index:40}
+#say{position:absolute;right:20px;top:-40px;white-space:nowrap;font-size:24px}
+#say .pill{border:3px solid var(--pink);box-shadow:0 4px 0 var(--pink-soft);padding:4px 16px}
+.pt{position:absolute;left:0;top:0;font-size:26px;opacity:0;will-change:transform,opacity;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="mochi" viewBox="0 0 120 110">
+      <path d="M60 3l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L60 26.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#ffe27a" stroke="#f5a623" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M60 31q-3 5 0 11" stroke="#f5a623" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M14 76c0-22 20-36 46-36s46 14 46 36-20 30-46 30-46-8-46-30z" fill="#fffaf5" stroke="#f3a9c6" stroke-width="3.5"/>
+      <path d="M36 70q6-8 12 0" stroke="#5b3b5e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M72 70q6-8 12 0" stroke="#5b3b5e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="31" cy="82" rx="8" ry="4.5" fill="#ffb0c9"/>
+      <ellipse cx="89" cy="82" rx="8" ry="4.5" fill="#ffb0c9"/>
+      <path d="M53 81q3.5 4.5 7 0q3.5 4.5 7 0" stroke="#5b3b5e" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="38" cy="102" rx="9" ry="5.5" fill="#fffaf5" stroke="#f3a9c6" stroke-width="3"/>
+      <ellipse cx="82" cy="102" rx="9" ry="5.5" fill="#fffaf5" stroke="#f3a9c6" stroke-width="3"/>
+    </symbol>
+    <symbol id="heart" viewBox="-1 -1 2 2"><path d="M0 .76C-1.16 0-.68-1.04 0-.36C.68-1.04 1.16 0 0 .76z" fill="#ff5d98"/></symbol>
+  </defs>
+</svg>
+<div id="stage">
+  <div id="title"><span class="pill">摇骰子大冒险</span></div>
+  <div id="counter"><span class="pill">摇出 <b id="cnum">6</b> 点 · <span id="ctier">终极大冒险</span></span></div>
+  <div id="glow"></div>
+  <div id="shadow"></div>
+  <div id="dieWrap"><div id="die"></div></div>
+  <div id="card">
+    <div id="front">
+      <div class="banner" id="banner">6 点 · 终极大冒险</div>
+      <div id="who"><span id="whoText"></span></div>
+      <div id="qwrap"><div id="q"></div></div>
+      <div id="tip">请主播完成挑战 ★</div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+  </div>
+  <div id="peek"><svg width="150" height="138"><use href="#mochi"/></svg><div id="say"><span class="pill">冲鸭！</span></div></div>
+  <div id="hint"><span class="pill" id="hintText"></span></div>
+  <div id="queue"><span class="pill" id="queueText"></span></div>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const stage=$('stage'),die=$('die'),dieWrap=$('dieWrap'),shadow=$('shadow'),card=$('card'),front=$('front'),qEl=$('q'),counter=$('counter'),peek=$('peek'),glow=$('glow'),title=$('title');
+const hint=$('hint'),queue=$('queue');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=t=>{t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const easeOut=t=>{t=clamp(t,0,1);return 1-Math.pow(1-t,3)};
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const backOut=t=>{t=clamp(t,0,1);const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+const seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+function fit(){const s=Math.min(innerWidth/1000,innerHeight/700);stage.style.transform='translate('+(innerWidth-1000*s)/2+'px,'+(innerHeight-700*s)/2+'px) scale('+s+')';}
+addEventListener('resize',fit);fit();
+
+// ---- the die: 1 front, 6 back, 3 right, 4 left, 2 top, 5 bottom (opposite faces add up to 7)
+const S=170,H=S/2;
+const PIPS={1:[],2:[[.28,.28],[.72,.72]],3:[[.26,.26],[.5,.5],[.74,.74]],4:[[.28,.28],[.72,.28],[.28,.72],[.72,.72]],5:[[.26,.26],[.74,.26],[.5,.5],[.26,.74],[.74,.74]],6:[[.28,.24],[.72,.24],[.28,.5],[.72,.5],[.28,.76],[.72,.76]]};
+const FACES={1:'rotateY(0deg)',6:'rotateY(180deg)',3:'rotateY(90deg)',4:'rotateY(-90deg)',2:'rotateX(90deg)',5:'rotateX(-90deg)'};
+const TARGET={1:[0,0],6:[0,180],3:[0,-90],4:[0,90],2:[-90,0],5:[90,0]};
+for(const v of [1,2,3,4,5,6]){
+  const f=document.createElement('div');f.className='face f'+v;f.style.transform=FACES[v]+' translateZ('+H+'px)';
+  if(v===1)f.innerHTML='<svg><use href="#heart"/></svg>';
+  for(const [x,y] of PIPS[v]){const i=document.createElement('i');i.style.left=(x*100)+'%';i.style.top=(y*100)+'%';f.appendChild(i);}
+  die.appendChild(f);
+}
+const TILT='rotateX(-18deg) rotateY(24deg) ';
+
+// tier colours: mint → sky → lavender → pink → coral → purple
+const TC=[['#8fdcc3','#3fb48d','#dcf7ee'],['#7ec2ff','#3f8fe6','#d6ecff'],['#b9a6ff','#7a5bc7','#ece5ff'],['#ff8fb8','#ff5d98','#ffd6e7'],['#ffa98a','#f0703f','#ffe3d8'],['#c38bff','#9b4be0','#f0e2ff']];
+
+const glyphs=['♡','★','✦','♡','✿','☆'],colors=['#ff8fb8','#c9b6ff','#8fdcc3','#ffd36b','#ff5d98','#7ec2ff'];
+const pts=[];
+for(let i=0;i<36;i++){const d=document.createElement('div');d.className='pt';stage.appendChild(d);pts.push({el:d});}
+let spin=[3,2];
+function seed(sd){let x=Math.abs(Math.floor(sd))%233280;const rnd=()=>{x=(x*9301+49297)%233280;return x/233280;};
+  for(const p of pts){p.el.textContent=glyphs[Math.floor(rnd()*glyphs.length)];p.el.style.color=colors[Math.floor(rnd()*colors.length)];
+    const a=-Math.PI/2+(rnd()-.5)*2.6,sp=380+rnd()*460;p.vx=Math.cos(a)*sp;p.vy=Math.sin(a)*sp;p.s=.7+rnd()*.9;p.r=(rnd()-.5)*540;p.d=rnd()*.25;}
+  spin=[2+Math.floor(rnd()*2),2+Math.floor(rnd()*2)];if(rnd()<.5)spin[1]=-spin[1];}
+const floats=[];
+for(let i=0;i<7;i++){const d=document.createElement('div');d.className='pt';d.textContent=i%2?'♡':'✦';d.style.color=colors[i%colors.length];stage.appendChild(d);floats.push({el:d,x:150+i*115+(i%3)*20,p:i/7,sp:.07+(i%3)*.02});}
+
+let state={active:false,idleDice:true,hint:'',queue:0},shownId=null,startAt=0,lastOk=0,idleShown=0,face=1;
+const SAYS=['冲鸭！','加油加油','期待！','书书看着呢','好耶～','要认真哦'];
+function qSize(n){const lines=n<=9?1:n<=18?2:n<=30?3:4;return Math.min(54,Math.floor(430/Math.ceil(n/lines)));}
+
+function load(s){
+  shownId=s.id;face=clamp(s.face||1,1,6);
+  const c=TC[face-1];front.style.setProperty('--k',c[0]);front.style.setProperty('--kd',c[1]);front.style.setProperty('--ks',c[2]);
+  $('banner').textContent=face+' 点 · '+(s.tier||'');
+  $('cnum').textContent=face;$('ctier').textContent=s.tier||'';
+  const who=s.user?('@'+s.user+(s.gift?' 送出「'+s.gift+'」':(s.source==='弹幕'?' 摇了骰子':''))):(s.source==='测试'?'主播试摇':'有人摇了骰子');
+  $('whoText').textContent=who;
+  const t=s.text||'';qEl.innerHTML='';qEl.style.fontSize=qSize([...t].length)+'px';
+  for(const ch of t){const sp=document.createElement('span');sp.textContent=ch===' '?' ':ch;qEl.appendChild(sp);}
+  $('say').firstChild.textContent=SAYS[(face+String(s.id).length)%SAYS.length];
+  seed((Number(String(s.id).replace(/\D/g,''))||7)*31+face);
+}
+
+function render(now){
+  requestAnimationFrame(render);
+  const s=state;
+  let dieO=0,dx=0,dy=0,ds=1,ax=0,ay=0,shadowS=1,cardO=0,cardX=0,charT=-1,cntO=0,peekP=0,confT=-1,bar=1,glowO=0,titleO=0,t=0,D=25000;
+  if(s.active){
+    if(s.id!==shownId){load(s);startAt=now-(s.elapsed||0);}
+    else{const target=now-(s.elapsed||0);if(Math.abs(target-startAt)>500)startAt=target;}
+    t=now-startAt;D=s.duration||25000;
+    dieO=s.idleDice?1:smooth(seg(t,0,300));
+    const tg=TARGET[face];
+    // hop → toss with tumbling → two bounces → settle
+    const hop=seg(t,0,300);
+    const toss=seg(t,300,2300),e=easeOut(toss);
+    ax=tg[0]+360*spin[0]*(1-e);ay=tg[1]+360*spin[1]*(1-e);
+    let y=-14*Math.sin(hop*Math.PI);
+    if(t>=300){
+      const a=seg(t,300,1350),b=seg(t,1350,1850),c=seg(t,1850,2150);
+      y=t<1350?-210*Math.sin(a*Math.PI):t<1850?-60*Math.sin(b*Math.PI):-16*Math.sin(c*Math.PI);
+    }
+    const land=Math.max(0,Math.sin(seg(t,1350,1500)*Math.PI))+.5*Math.max(0,Math.sin(seg(t,1850,1950)*Math.PI));
+    ds=1+.06*land;dy=y;shadowS=1+y/420;
+    glowO=smooth(seg(t,2250,2500))*(1-smooth(seg(t,2900,3300)));
+    cntO=smooth(seg(t,2300,2550))*(1-smooth(seg(t,D-900,D-400)));
+    counter.style.transform='scale('+(1+.2*Math.sin(seg(t,2300,2700)*Math.PI))+')';
+    // slide die to the left, card in from the right
+    const mv=ease(seg(t,2800,3500));
+    dx=-285*mv;dy+=40*mv;ds*=1-.25*mv;
+    cardO=smooth(seg(t,2900,3400));cardX=120*(1-easeOut(seg(t,2900,3500)));
+    charT=t-3500;confT=(t-2350)/1000;
+    peekP=backOut(seg(t,3900,4400))*(1-smooth(seg(t,D-1100,D-600)));
+    bar=1-seg(t,3500,D-900);
+    const out=smooth(seg(t,D-900,D-250));cardO*=1-out;
+    const back=ease(seg(t,D-700,D));dx*=1-back;ds=ds+(1-ds)*back;
+    if(!s.idleDice)dieO*=1-out;
+    titleO=0;
+    $('queueText').textContent=s.queue>0?('后面还有 '+s.queue+' 位小可爱在排队'):'';
+    queue.style.opacity=s.queue>0&&t>3600&&t<D-900?1:0;
+    hint.style.opacity=0;idleShown=0;
+  }else{
+    shownId=null;queue.style.opacity=0;
+    if(s.idleDice){
+      if(!idleShown)idleShown=now;
+      dieO=smooth((now-idleShown)/500);titleO=dieO;
+      dy=Math.sin(now/700)*8;ax=Math.sin(now/2300)*12;ay=now/40%360;shadowS=1+dy/420;
+      $('hintText').textContent=s.hint||'';hint.style.opacity=s.hint?1:0;
+    }else{hint.style.opacity=0;idleShown=0;}
+  }
+  dieWrap.style.opacity=dieO;
+  dieWrap.style.transform='translate('+dx+'px,'+dy+'px) scale('+ds+')';
+  die.style.transform=TILT+'rotateX('+ax+'deg) rotateY('+ay+'deg)';
+  shadow.style.opacity=dieO;shadow.style.transform='translate('+dx+'px,'+(s.active?40*ease(seg(t,2800,3500))*(1-ease(seg(t,D-700,D))):0)+'px) scale('+(clamp(shadowS,.4,1.2)*ds)+')';
+  glow.style.opacity=glowO*dieO;
+  title.style.opacity=titleO;
+  counter.style.opacity=cntO;
+  card.style.opacity=cardO;card.style.transform='translateX('+cardX+'px)';
+  $('barFill').style.width=(bar*100)+'%';
+  const spans=qEl.children,n=spans.length,step=n>16?45:n>8?70:95;
+  for(let i=0;i<n;i++){const p=charT<0?0:seg(charT-i*step,0,380);const b=backOut(p);
+    const sp=spans[i];sp.style.opacity=smooth(p*1.6);sp.style.transform='translateY('+(14*(1-b))+'px) scale('+(.4+.6*b)+') rotate('+((1-b)*(i%2?-12:12))+'deg)';}
+  const many=face>=6?36:face>=4?28:20;
+  for(let i=0;i<pts.length;i++){const p=pts[i];
+    if(!s.active||confT<0||confT>2.6||i>=many){p.el.style.opacity=0;continue;}
+    const tt=Math.max(0,confT-p.d),x=500+p.vx*tt,y=280+p.vy*tt+520*tt*tt;
+    p.el.style.opacity=(tt>0?1:0)*(1-smooth((tt-1.5)/.8))*dieO;
+    p.el.style.transform='translate('+x+'px,'+y+'px) rotate('+(p.r*tt)+'deg) scale('+p.s+')';
+  }
+  const idleVis=!s.active&&s.idleDice?dieO:0;
+  for(const f of floats){const ph=(now/1000*f.sp+f.p)%1;const x=f.x+Math.sin(ph*Math.PI*4+f.x)*14,y=600-ph*560;
+    f.el.style.opacity=idleVis*.75*Math.sin(ph*Math.PI);f.el.style.transform='translate('+x+'px,'+y+'px) scale(.8)';}
+  peek.style.opacity=peekP>0.01?Math.min(1,peekP*1.5):0;
+  peek.style.transform='translateY('+(60*(1-peekP))+'px) rotate('+(Math.sin(now/260)*4*peekP)+'deg)';
+}
+requestAnimationFrame(render);
+
+const params=new URLSearchParams(location.search);
+if(params.has('demo')){
+  const demo=[['润悦诗风','人气票',6,'终极大冒险','接下来十分钟都用夹子音说话'],['小鱼干','人气票',1,'小试牛刀','学猫叫三声，要可爱'],['路过的猫','',4,'认真挑战','闭着眼睛画一只小猫，给大家看']];
+  const D=25000,G=2500,t0=performance.now(),at=params.get('at');
+  setInterval(()=>{
+    const e=at!=null?Number(at):(performance.now()-t0)%(D+G);
+    const k=at!=null?Number(params.get('k')||0):Math.floor((performance.now()-t0)/(D+G))%demo.length;
+    const d=demo[k],h='送「人气票」摇骰子，点数决定主播的大冒险';
+    state=e<D?{active:true,id:'demo'+k,elapsed:e,duration:D,user:d[0],gift:d[1],face:d[2],tier:d[3],text:d[4],source:d[1]?'礼物':'弹幕',queue:k+1,idleDice:true,hint:h}
+             :{active:false,idleDice:true,hint:h,queue:0};
+  },100);
+}else{
+  let busy=false;
+  setInterval(()=>{
+    if(busy)return;busy=true;
+    fetch('/state',{cache:'no-store'}).then(r=>r.json()).then(s=>{state=s;lastOk=Date.now();}).catch(()=>{
+      if(Date.now()-lastOk>5000)state={active:false,idleDice:false,hint:'',queue:0};
+    }).finally(()=>{busy=false;});
+  },250);
+}
+})();
+</script>
+</body>
+</html>
